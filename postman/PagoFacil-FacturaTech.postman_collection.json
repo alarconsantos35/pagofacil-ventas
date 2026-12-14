@@ -1,0 +1,206 @@
+{
+  "info": {
+    "name": "PagoFacil + FacturaTech - Pruebas",
+    "description": "Coleccion de pruebas manuales contra los sandboxes reales de PagoFacil QR Master y FacturaTech. Las credenciales van en el Environment aparte (PagoFacil-FacturaTech.postman_environment.json), no en esta coleccion.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "FacturaTech",
+      "item": [
+        {
+          "name": "1. Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.error === 0) {",
+                  "    pm.environment.set('facturatech_bearer_token', json.values);",
+                  "    console.log('Token guardado en facturatech_bearer_token');",
+                  "} else {",
+                  "    console.log('Login fallo:', json.message, json.messageSistema);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"TokenService\": \"{{facturatech_token_service}}\",\n  \"TokenSecret\": \"{{facturatech_token_secret}}\"\n}"
+            },
+            "url": {
+              "raw": "{{facturatech_base_url}}/api/login",
+              "host": ["{{facturatech_base_url}}"],
+              "path": ["api", "login"]
+            },
+            "description": "Login real. OJO: el header de las siguientes peticiones debe ser 'Authorization' (con mayuscula), NO 'authorizacion' como dice el PDF - con minuscula da 'Error Token: The token could not be parsed from the request'."
+          }
+        },
+        {
+          "name": "2. Emitir Factura Online",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{facturatech_bearer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tcEmpresa\": \"{{facturatech_credencial}}ß{{facturatech_nit}}ß{{facturatech_razon_social}}ß{{facturatech_direccion}}ß{{facturatech_localidad}}ß{{facturatech_telefonos}}þ\",\n  \"tcPuntoVenta\": \"{{facturatech_codigo_sucursal}}ß{{facturatech_codigo_punto_venta}}ß{{facturatech_nombre_sucursal}}ß{{facturatech_nombre_punto_venta}}ß{{facturatech_direccion}}ß{{facturatech_telefonos}}þ\",\n  \"tcFactura\": \"{{facturatech_nit}}ß{{facturatech_razon_social}}ß{{facturatech_localidad}}ß{{facturatech_telefonos}}ß123456ß{{facturatech_codigo_sucursal}}ß{{facturatech_direccion}}ß{{facturatech_codigo_punto_venta}}ß2026-12-11ß12:00:00.000ßCliente Pruebaß1ß1234567ßßtest-order-1ß1ßß10,00ß10,00ß1ß1ß0,00ß0,00ß0ßSISTEMAß35ßtest@example.comþ\",\n  \"tcFacturaDetalle\": \"DEMO-001¦¦ßProducto Demoß1ß57ß10,00ß0,00ß10,00ßßþ\"\n}"
+            },
+            "url": {
+              "raw": "{{facturatech_base_url}}/api/servicio/emitirfacturaonline",
+              "host": ["{{facturatech_base_url}}"],
+              "path": ["api", "servicio", "emitirfacturaonline"]
+            },
+            "description": "Este es el request que da el error 'Codigo Asociacion'. Los separadores son caracteres especiales: campo=ß (U+00DF), fin de fila=þ (U+00FE), subcampo=¦ (U+00A6). Probar cambiando codigoSucursal/codigoPuntoVenta (actualmente en el Environment) por los valores reales que de la empresa."
+          }
+        },
+        {
+          "name": "3. Obtener Parametros por Documento Sector (404 - no existe en el sandbox)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{facturatech_bearer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tcCredencial\": \"{{facturatech_credencial}}\",\n  \"tcCodigoDocumentoSector\": 35\n}"
+            },
+            "url": {
+              "raw": "{{facturatech_base_url}}/api/servicio/obtenerparametrosbyDocumentoSector",
+              "host": ["{{facturatech_base_url}}"],
+              "path": ["api", "servicio", "obtenerparametrosbyDocumentoSector"]
+            },
+            "description": "Documentado en la seccion 3.5 del manual ('Obtener parametros para emitir facturas'), pero devuelve 404 en el sandbox. Preguntarle a la empresa si la URL es otra."
+          }
+        },
+        {
+          "name": "4. Consultar Estado Factura",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{facturatech_bearer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tcCredencial\": \"{{facturatech_credencial}}\",\n  \"tcCUF\": \"CUF_DE_PRUEBA\",\n  \"tnNumeroFactura\": 1,\n  \"tnCodigoSucursal\": {{facturatech_codigo_sucursal}},\n  \"tnCodigoPuntoVenta\": {{facturatech_codigo_punto_venta}}\n}"
+            },
+            "url": {
+              "raw": "{{facturatech_base_url}}/api/servicio/consultarestadofactura",
+              "host": ["{{facturatech_base_url}}"],
+              "path": ["api", "servicio", "consultarestadofactura"]
+            },
+            "description": "Solo tiene sentido una vez tengamos un CUF real de una factura emitida."
+          }
+        }
+      ]
+    },
+    {
+      "name": "PagoFacil QR Master",
+      "item": [
+        {
+          "name": "1. Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.error === 0) {",
+                  "    pm.environment.set('pagofacil_bearer_token', json.values.accessToken);",
+                  "    console.log('Token guardado en pagofacil_bearer_token, expira en', json.values.expiresInMinutes, 'min');",
+                  "} else {",
+                  "    console.log('Login fallo:', json.message);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "tcTokenService", "value": "{{pagofacil_token_service}}" },
+              { "key": "tcTokenSecret", "value": "{{pagofacil_token_secret}}" }
+            ],
+            "body": { "mode": "raw", "raw": "" },
+            "url": {
+              "raw": "{{pagofacil_base_url}}/login",
+              "host": ["{{pagofacil_base_url}}"],
+              "path": ["login"]
+            },
+            "description": "OJO: las credenciales van en HEADERS, no en el body como sugiere el PDF (mandarlas en el body da 'Missing or invalid required headers: tctokensecret, tctokenservice')."
+          }
+        },
+        {
+          "name": "2. List Enabled Services",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{pagofacil_bearer_token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": {
+              "raw": "{{pagofacil_base_url}}/list-enabled-services",
+              "host": ["{{pagofacil_base_url}}"],
+              "path": ["list-enabled-services"]
+            },
+            "description": "Confirmado: paymentMethodId 4 = QR BCP, 34 = QR ATC. El 1 del manual no existe."
+          }
+        },
+        {
+          "name": "3. Generate QR",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{pagofacil_bearer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethod\": 4,\n  \"clientName\": \"Cliente Prueba\",\n  \"documentType\": 1,\n  \"documentId\": \"1234567\",\n  \"phoneNumber\": \"70000000\",\n  \"email\": \"test@example.com\",\n  \"paymentNumber\": \"postman-test-1\",\n  \"amount\": 10,\n  \"currency\": 2,\n  \"clientCode\": \"postman-test-1\",\n  \"callbackUrl\": \"https://example.com/webhooks/pagofacil\",\n  \"orderDetail\": [\n    { \"serial\": 1, \"product\": \"Producto Demo\", \"quantity\": 1, \"price\": 10, \"discount\": 0, \"total\": 10 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{pagofacil_base_url}}/generate-qr",
+              "host": ["{{pagofacil_base_url}}"],
+              "path": ["generate-qr"]
+            },
+            "description": "phoneNumber NO puede ir vacio, si no da 'Validation failed'. currency=2 es BOB (confirmado via la respuesta de query-transaction, no 1 como se podria asumir)."
+          }
+        },
+        {
+          "name": "4. Query Transaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{pagofacil_bearer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyTransactionId\": \"postman-test-1\"\n}"
+            },
+            "url": {
+              "raw": "{{pagofacil_base_url}}/query-transaction",
+              "host": ["{{pagofacil_base_url}}"],
+              "path": ["query-transaction"]
+            },
+            "description": "paymentStatus=1 confirmado como 'En Proceso'. El codigo de 'pagado' sigue sin confirmar (no hay forma de simularlo en el sandbox)."
+          }
+        }
+      ]
+    }
+  ]
+}
