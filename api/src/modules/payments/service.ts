@@ -66,7 +66,7 @@ async function tryEmitInvoice(orderId: string): Promise<void> {
   // distinta de FACTURATECH_CREDENCIAL) y codigos SIAT reales del Anexo A, se llega
   // a una respuesta real de SIAT: CodigoError940 "EL NIT NO TIENE HABILITADO EL
   // DOCUMENTO SECTOR". Pendiente que la empresa habilite el documento sector 1
-  // (Compra y Venta) para este NIT. Ver docs/HALLAZGOS_APIS.md 2.7.
+  // (Compra y Venta) para este NIT.
   try {
     const result = await emitirFacturaOnline({
       factura: {
