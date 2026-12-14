@@ -53,7 +53,7 @@ el valor exacto de `paymentStatus` para pagado, rechazado y expirado.
 ### 2.1 El error de login no distingue casos (hueco de diseño; se resolvió el bloqueo)
 `/api/login` devuelve exactamente el mismo error (`"Error AUTHENTICACION"`, mismo
 status, mismos headers) sea el `TokenService`/`TokenSecret` válido, vacío,
-incompleto o basura — no hay forma de distinguir "mal formateado" de "credencial
+incompleto o basura - no hay forma de distinguir "mal formateado" de "credencial
 incorrecta" desde la respuesta. En nuestro caso el bloqueo real era que el
 `TokenService` cargado en `.env` no era el correcto (la empresa compartió el valor
 real, un hash de ~260 caracteres); con ese valor el login funciona. El hueco de
@@ -63,7 +63,7 @@ el proyecto.
 ### 2.2 El header de autorización documentado está mal (bug crítico, resuelto)
 El PDF documenta el header como `authorizacion: Bearer "TokenDevuelto"` (minúsculas,
 sin capitalizar). Usando ese nombre literal, el servidor responde
-`"The token could not be parsed from the request"` — es decir, el login puede ser
+`"The token could not be parsed from the request"` - es decir, el login puede ser
 exitoso y ninguna llamada posterior funciona nunca si se sigue el PDF al pie de la
 letra. El header correcto es `Authorization` (capitalización estándar HTTP).
 Corregido en `facturatech/client.ts` (función `call`). Sin este fix, toda la
@@ -86,7 +86,7 @@ NIT son válidos (el mismo error aparece con datos inventados).
 
 La causa real: el campo `Credencial` que va dentro de `tcEmpresa` y `tcPuntoVenta`
 no es el mismo valor que `tcCredencial` usado en `anularfactura` o
-`consultarestadofactura` — es un valor distinto, la credencial de Asociación. El
+`consultarestadofactura` - es un valor distinto, la credencial de Asociación. El
 PDF no aclara esta diferencia en ningún lugar; la empresa confirmó el valor
 correcto compartiendo un ejemplo de curl real. Con ese valor, el error desaparece
 y el flujo llega a una respuesta real de SIAT (ver 2.7). Corregido con una nueva
@@ -99,7 +99,7 @@ facturas" (`obtenerparametrosbyDocumentoSector`). Probado con varias variantes d
 casing y de path, siempre devuelve 404 (página de Laravel). Además, el ejemplo de
 "Caso de Éxito" de esa sección en el PDF está copiado del de
 `consultarEstadoFactura` (mismo shape de respuesta), lo que no tiene sentido para
-un servicio que debería listar códigos SIAT — sugiere que la documentación de este
+un servicio que debería listar códigos SIAT - sugiere que la documentación de este
 servicio específico está mal o que nunca se desplegó en el sandbox. Pregunta
 pendiente: si existe bajo otra URL, o cómo obtener `actividadEconomica` y
 `codigoProductoSiat` sin él.
@@ -130,8 +130,8 @@ error limpio: devolvió un error interno de PHP (`Undefined offset: 0` en
 RSA completa del certificado digital de la empresa, su contraseña y los datos del
 titular. Esa clave no se reenvía en ningún lado (ni en este documento, ni en ningún
 chat) por motivos obvios de seguridad. Recomendación: reportarlo a FacturaTech como
-vulnerabilidad real — un error de servidor no debería nunca incluir material
-criptográfico privado en la respuesta — y evaluar si ese certificado debe
+vulnerabilidad real - un error de servidor no debería nunca incluir material
+criptográfico privado en la respuesta - y evaluar si ese certificado debe
 considerarse comprometido y rotarse, sobre todo si se usa en producción. Esto se
 reportó al cliente por fuera de este documento; no se tomó ninguna acción
 automática sobre el certificado desde este proyecto.
@@ -140,18 +140,18 @@ automática sobre el certificado desde este proyecto.
 El PDF documenta decimales con coma (`"91,00"`), y así lo implementaba
 `decimalCsv()` en `serializer.ts`. En la práctica, usando coma,
 `emitirfacturaonline` devuelve `"Error al insertar factura: Error de sintaxis AL
-insertar Factura Linea 664"` — un error de inserción en el propio backend de
+insertar Factura Linea 664"` - un error de inserción en el propio backend de
 FacturaTech. Con punto en vez de coma, el request pasa esa etapa y llega a la
 validación real de SIAT (ver 2.7). Confirmado aislando el cambio: mismo payload,
 solo cambiando coma por punto en los 4 campos decimales de `tcFactura`.
 Corregido en `serializer.ts` (`decimalCsv` ahora usa `toFixed(2)`, sin reemplazo de
 punto por coma); test actualizado en `test/serializer.test.ts`. Sin este fix,
-ninguna factura se puede emitir nunca, incluso con todo lo demás correcto — el
+ninguna factura se puede emitir nunca, incluso con todo lo demás correcto - el
 propio manual documenta el formato que rompe el sandbox.
 
 ## 3. Lo que falta y solo la empresa puede resolver
 
-1. Habilitar ante el SIAT el documento sector 1 para el NIT 3879294013 (2.7) —
+1. Habilitar ante el SIAT el documento sector 1 para el NIT 3879294013 (2.7),
    único bloqueador real que queda para emitir una factura.
 2. Código numérico exacto de `paymentStatus` para pagado/rechazado/expirado en
    PagoFácil (1.7).
@@ -161,11 +161,11 @@ propio manual documenta el formato que rompe el sandbox.
 
 | # | Hallazgo | Severidad |
 |---|----------|-----------|
-| 1.1 | Login de PagoFácil por headers, no body | Alta — bloqueaba toda la integración |
-| 1.3 | `paymentMethodId` real es 4/34, no 1 | Alta — rompía la generación de QR |
+| 1.1 | Login de PagoFácil por headers, no body | Alta - bloqueaba toda la integración |
+| 1.3 | `paymentMethodId` real es 4/34, no 1 | Alta - rompía la generación de QR |
 | 1.4 | `phoneNumber` obligatorio | Media |
-| 1.5 | `transactionId` es número, no string | Media — crash en producción |
-| 2.2 | Header debe ser `Authorization`, no `authorizacion` | Crítica — rompía toda llamada autenticada |
-| 2.3 | `tcCredencial` = código de sistema | Media — ambigüedad de nomenclatura |
-| 2.4 | `Credencial` dentro de `tcEmpresa` es distinta de `tcCredencial` | Crítica — bloqueaba toda emisión |
-| 2.9 | Decimales con coma rompen el insert; hace falta punto | Crítica — bloqueaba toda emisión |
+| 1.5 | `transactionId` es número, no string | Media - crash en producción |
+| 2.2 | Header debe ser `Authorization`, no `authorizacion` | Crítica - rompía toda llamada autenticada |
+| 2.3 | `tcCredencial` = código de sistema | Media - ambigüedad de nomenclatura |
+| 2.4 | `Credencial` dentro de `tcEmpresa` es distinta de `tcCredencial` | Crítica - bloqueaba toda emisión |
+| 2.9 | Decimales con coma rompen el insert; hace falta punto | Crítica - bloqueaba toda emisión |
