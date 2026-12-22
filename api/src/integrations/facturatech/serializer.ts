@@ -30,6 +30,20 @@ export function buildTcEmpresa(i: EmpresaInput): string {
   return row([i.credencial, i.nit, i.razonSocial, i.direccion, i.localidad, i.telefonos]);
 }
 
+export interface EmpresaMultisectorInput {
+  credencial: string;
+  nit: string;
+  tipoDocumentoSector: number;
+  codigoProductoSiat: string;
+}
+
+// ActividadEconomica se manda siempre vacia: confirmado contra el sandbox real
+// (2026-12-21) que mandar un valor ahi produce el rechazo SIAT 1017 "producto 6"
+// sin importar el codigo de producto enviado; vacia, SIAT valida bien.
+export function buildTcEmpresaMultisector(i: EmpresaMultisectorInput): string {
+  return row([i.credencial, i.nit, "", i.tipoDocumentoSector, i.codigoProductoSiat]);
+}
+
 export interface PuntoVentaInput {
   codigoSucursal: number;
   codigoPuntoVenta: number;

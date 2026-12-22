@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { prisma } from "../../lib/prisma.js";
 import { logger } from "../../lib/logger.js";
 import { PAGOFACIL_PAID_STATUS, queryTransaction } from "../../integrations/pagofacil/client.js";
-import { emitirFacturaOnline } from "../../integrations/facturatech/client.js";
+import { emitirFacturaOnlineMultisector } from "../../integrations/facturatech/client.js";
 import { env } from "../../config/env.js";
 
 export function hashPayload(payload: unknown): string {
@@ -62,13 +62,15 @@ async function tryEmitInvoice(orderId: string): Promise<void> {
   const horaEmision = now.toISOString().slice(11, 23);
   const numeroFactura = Math.floor(Date.now() / 1000); // TODO: usar correlativo real por punto de venta
 
-  // Con la credencial de Asociacion correcta (FACTURATECH_CREDENCIAL_ASOCIACION,
-  // distinta de FACTURATECH_CREDENCIAL) y codigos SIAT reales del Anexo A, se llega
-  // a una respuesta real de SIAT: CodigoError940 "EL NIT NO TIENE HABILITADO EL
-  // DOCUMENTO SECTOR". Pendiente que la empresa habilite el documento sector 1
-  // (Compra y Venta) para este NIT.
+  // Endpoint multisector (ver emitirFacturaOnlineMultisector): confirmado contra
+  // el sandbox real 2026-12-21 que es el unico camino aceptado por SIAT para el
+  // sector 35 (Compra Venta Bonificaciones), con ActividadEconomica vacia en
+  // tcEmpresa y tipo de documento identidad = CI (no NIT ficticio).
   try {
-    const result = await emitirFacturaOnline({
+    const result = await emitirFacturaOnlineMultisector({
+      nit: env.FACTURATECH_NIT,
+      tipoDocumentoSector: env.FACTURATECH_DOC_SECTOR,
+      codigoProductoSiat: env.FACTURATECH_DEFAULT_CODIGO_PRODUCTO_SIAT,
       factura: {
         nitEmisor: env.FACTURATECH_NIT,
         razonSocialEmisor: env.FACTURATECH_RAZON_SOCIAL,

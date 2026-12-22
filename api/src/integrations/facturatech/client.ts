@@ -2,6 +2,7 @@ import { env } from "../../config/env.js";
 import { logger } from "../../lib/logger.js";
 import {
   buildTcEmpresa,
+  buildTcEmpresaMultisector,
   buildTcFactura,
   buildTcFacturaDetalle,
   buildTcPuntoVenta,
@@ -102,6 +103,44 @@ export async function emitirFacturaOnline(input: EmitirFacturaInput): Promise<Em
     }),
     tcFactura: buildTcFactura(input.factura),
     tcFacturaDetalle: buildTcFacturaDetalle(input.detalle),
+  });
+}
+
+export interface EmitirFacturaMultisectorInput {
+  nit: string;
+  tipoDocumentoSector: number;
+  codigoProductoSiat: string;
+  factura: FacturaInput;
+  detalle: FacturaDetalleItem[];
+}
+
+// Version multisector de emitirFacturaOnline: unico camino confirmado contra el
+// sandbox real (2026-12-21) que SIAT acepta para el sector 35 (Compra Venta
+// Bonificaciones). La version "general" (emitirfacturaonline) no sirve para este
+// sector: su tcEmpresa de 6 campos no tiene donde mandar TipoDocumentoSector.
+export async function emitirFacturaOnlineMultisector(
+  input: EmitirFacturaMultisectorInput,
+): Promise<EmitirFacturaResult> {
+  return call<EmitirFacturaResult>("/api/servicio/emitirfacturaonlinemultisector", {
+    tcEmpresa: buildTcEmpresaMultisector({
+      credencial: env.FACTURATECH_CREDENCIAL_ASOCIACION,
+      nit: input.nit,
+      tipoDocumentoSector: input.tipoDocumentoSector,
+      codigoProductoSiat: input.codigoProductoSiat,
+    }),
+    tcPuntoVenta: buildTcPuntoVenta({
+      codigoSucursal: env.FACTURATECH_CODIGO_SUCURSAL,
+      codigoPuntoVenta: env.FACTURATECH_CODIGO_PUNTO_VENTA,
+      nombreSucursal: env.FACTURATECH_NOMBRE_SUCURSAL,
+      nombrePuntoVenta: env.FACTURATECH_NOMBRE_PUNTO_VENTA,
+      direccion: env.FACTURATECH_DIRECCION,
+      telefonos: env.FACTURATECH_TELEFONOS,
+    }),
+    tcFactura: buildTcFactura(input.factura),
+    tcFacturaDetalle: buildTcFacturaDetalle(input.detalle),
+    tcFacturaSector: "",
+    tcFacturaDetalleSector: "",
+    tnTipoEmision: 1,
   });
 }
 

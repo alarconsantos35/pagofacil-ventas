@@ -10,6 +10,8 @@ vi.mock("../src/config/env.js", () => ({
     FACTURATECH_DIRECCION: "x",
     FACTURATECH_CODIGO_PUNTO_VENTA: 0,
     FACTURATECH_DOC_SECTOR: 1,
+    FACTURATECH_CREDENCIAL_ASOCIACION: "x",
+    FACTURATECH_DEFAULT_CODIGO_PRODUCTO_SIAT: "x",
   },
 }));
 
@@ -45,7 +47,7 @@ vi.mock("../src/integrations/pagofacil/client.js", () => ({
 }));
 
 vi.mock("../src/integrations/facturatech/client.js", () => ({
-  emitirFacturaOnline: vi.fn().mockRejectedValue(new Error("not needed in this test")),
+  emitirFacturaOnlineMultisector: vi.fn().mockRejectedValue(new Error("not needed in this test")),
 }));
 
 const { confirmOrderPaid } = await import("../src/modules/payments/service.js");
