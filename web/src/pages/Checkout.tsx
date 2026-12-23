@@ -22,7 +22,10 @@ export function Checkout() {
   }, [orderId]);
 
   useEffect(() => {
-    if (!orderId || status !== "PENDING") return;
+    // Seguimos consultando en PAID (no solo en PENDING): la factura se emite
+    // en segundo plano despues de confirmar el pago, asi que la pantalla debe
+    // seguir refrescando hasta llegar a un estado final (INVOICED/INVOICE_ERROR/CANCELED).
+    if (!orderId || status === "INVOICED" || status === "INVOICE_ERROR" || status === "CANCELED") return;
     const interval = setInterval(() => {
       api
         .orderStatus(orderId)
@@ -52,7 +55,7 @@ export function Checkout() {
         </>
       )}
 
-      {(status === "PAID" || status === "INVOICED") && (
+      {(status === "PAID" || status === "INVOICED" || status === "INVOICE_ERROR") && (
         <div>
           <p className="text-green-600 font-semibold mb-3">¡Pago confirmado!</p>
           {status === "INVOICED" && (
@@ -64,6 +67,11 @@ export function Checkout() {
             </a>
           )}
           {status === "PAID" && <p className="text-gray-500">Emitiendo factura...</p>}
+          {status === "INVOICE_ERROR" && (
+            <p className="text-red-600">
+              Hubo un problema al emitir la factura. El pago quedó registrado; contactanos para generarla.
+            </p>
+          )}
         </div>
       )}
 
